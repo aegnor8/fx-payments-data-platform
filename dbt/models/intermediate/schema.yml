@@ -1,0 +1,30 @@
+version: 2
+
+# Tests on the intermediate model validate its output contract before the marts
+# consume it. A failure here means the int_ transformation logic is wrong.
+
+models:
+  - name: int_transactions__with_current_status
+    description: >
+      Transactions enriched with their current lifecycle status, derived from the
+      latest event per transaction via QUALIFY ROW_NUMBER().
+      Shared by fct_transactions and fct_partner_billing_monthly.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: current_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['created', 'in_transit', 'settled', 'failed']
+      - name: current_seq
+        tests:
+          - not_null
+      - name: last_event_at
+        tests:
+          - not_null
+      - name: event_loaded_at
+        tests:
+          - not_null

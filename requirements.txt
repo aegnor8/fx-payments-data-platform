@@ -1,0 +1,22 @@
+# OLTP generator + loader (oltp/load.py, oltp/domain.py, oltp/db.py)
+psycopg[binary]
+faker
+
+# Unit tests
+pytest
+
+# Incremental EL to Snowflake (oltp/sync_to_snowflake.py)
+snowflake-connector-python[pandas]
+pandas
+
+# Load .env automatically at startup (entry points only)
+python-dotenv
+
+# dbt — transforms raw Snowflake data into analytics mart tables (dbt/)
+dbt-snowflake
+
+# MCP server — exposes Snowflake analytics to an AI agent (mcp_server/)
+mcp[cli]
+
+# DeepSeek API (OpenAI-compatible) — used by chatbot.py and daily_report.py
+openai

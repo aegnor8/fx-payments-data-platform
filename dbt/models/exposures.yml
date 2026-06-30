@@ -1,0 +1,41 @@
+version: 2
+
+# Exposures register the AI consumers of the marts as nodes in the dbt DAG, so
+# `dbt docs` shows lineage from the marts through to the agents that read them.
+
+exposures:
+  - name: ai_analytics_assistant
+    label: "AI Analytics Assistant (interactive chatbot)"
+    type: application
+    maturity: medium
+    description: >
+      Natural-language analytics chatbot (mcp_server/agents/chatbot.py). It reads the
+      marts through the MCP server (mcp_server/server.py), which exposes them as
+      tool-callable functions plus a guarded read-only SQL escape hatch. A DeepSeek
+      model plans tool calls from a plain-English question and answers from the results.
+    depends_on:
+      - ref('fct_transactions')
+      - ref('fct_partner_billing_monthly')
+      - ref('dim_businesses')
+      - ref('dim_partners')
+    owner:
+      name: Analytics Engineering
+      email: aegnor@hotmail.it
+
+  - name: ai_daily_operational_report
+    label: "AI Daily Operational Report (autonomous agent)"
+    type: application
+    maturity: medium
+    description: >
+      Autonomous reporting agent (mcp_server/agents/daily_report.py). With no human
+      prompt it investigates recent activity across the marts via the MCP server —
+      volume, failure rates, stuck payments, partner billing — and writes a Markdown
+      report to reports/YYYY-MM-DD.md.
+    depends_on:
+      - ref('fct_transactions')
+      - ref('fct_partner_billing_monthly')
+      - ref('dim_businesses')
+      - ref('dim_partners')
+    owner:
+      name: Analytics Engineering
+      email: aegnor@hotmail.it

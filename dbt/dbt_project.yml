@@ -1,0 +1,33 @@
+# dbt project configuration.
+# Full reference: https://docs.getdbt.com/reference/dbt_project.yml
+
+name: fx_payments
+version: '1.0.0'
+
+profile: fx_payments
+
+model-paths: ["models"]
+test-paths:  ["tests"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  fx_payments:
+    staging:
+      +materialized: view
+      # Custom schema suffix: models land in <target>_STAGING (e.g. DEV_STAGING).
+      # dbt appends the suffix automatically via the generate_schema_name macro.
+      +schema: staging
+
+    intermediate:
+      +materialized: view
+      # Intermediate models land in DEV_INTERMEDIATE.
+      # They are views — transformation logic only, no storage cost.
+      +schema: intermediate
+
+    marts:
+      +materialized: table
+      +schema: marts

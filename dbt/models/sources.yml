@@ -1,0 +1,66 @@
+version: 2
+
+sources:
+  - name: oltp
+    description: Raw data replicated from the Postgres OLTP by sync_to_snowflake.py.
+    database: FX_PAYMENTS
+    schema: RAW
+
+    config:
+      # Column dbt uses for freshness: it compares MAX(loaded_at) against now.
+      loaded_at_field: loaded_at
+      freshness:
+        warn_after:  {count: 24, period: hour}
+        error_after: {count: 48, period: hour}
+
+    tables:
+      - name: partners
+        description: >
+          Reseller and referral partners that onboard businesses onto the platform.
+          Partners earn a monthly commission (commission_rate) on the fees generated
+          by their referred businesses.
+
+      - name: currencies
+        description: Reference table of supported currencies with static USD mid-rates.
+
+      - name: businesses
+        description: >
+          B2B customers using the payments platform.
+          partner_id is nullable — businesses without a referral partner have NULL.
+
+      - name: counterparties
+        description: Suppliers, clients, and contractors that businesses transact with.
+
+      - name: payment_batches
+        description: >
+          Groups of transactions submitted as a single operation.
+          A batch can be immediate, scheduled, or recurring.
+          Not every transaction belongs to a batch (batch_id is nullable on transactions).
+
+      - name: transactions
+        description: >
+          Immutable payment facts. Written once, never updated.
+          No status column — current status is derived from transaction_events.
+          batch_id is nullable — NULL means a standalone (non-batched) transaction.
+        columns:
+          - name: transaction_id
+            tests:
+              - unique
+              - not_null
+
+      - name: transaction_events
+        description: >
+          Append-only status log. One row per lifecycle transition:
+          created -> in_transit -> settled | failed.
+        columns:
+          - name: event_id
+            tests:
+              - unique
+              - not_null
+          - name: transaction_id
+            tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('oltp', 'transactions')
+                    field: transaction_id

@@ -1,0 +1,20 @@
+# Snowflake connection profile.
+# Reads credentials from environment variables — safe to commit.
+# Run from inside dbt/: set -a; source ../.env; set +a
+
+# TIP: profiles.yml lives outside the dbt project by default (~/.dbt/profiles.yml).
+# Keeping it here with env_var() references makes the project self-contained
+# without exposing secrets.
+
+fx_payments:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account:   "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user:      "{{ env_var('SNOWFLAKE_USER') }}"
+      password:  "{{ env_var('SNOWFLAKE_PASSWORD') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE') }}"
+      database:  FX_PAYMENTS
+      schema:    DEV       # your personal dev schema; production uses a different target
+      threads:   4

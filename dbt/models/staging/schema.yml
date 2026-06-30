@@ -1,0 +1,104 @@
+version: 2
+
+# Staging tests document source assumptions as executable contracts.
+# Run with: dbt test --select staging
+
+models:
+  - name: stg_partners
+    description: Referral partners. commission_rate is a fraction (0.2 = 20%).
+    columns:
+      - name: partner_id
+        tests:
+          - unique
+          - not_null
+      - name: tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['silver', 'gold', 'platinum']
+      - name: commission_rate
+        tests:
+          - not_null
+
+  - name: stg_currencies
+    description: Supported currencies with static USD mid-rates.
+    columns:
+      - name: currency_code
+        description: ISO 4217 three-letter code (USD, EUR, GBP ...).
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_businesses
+    description: B2B customers. partner_id is NULL when there is no referral partner.
+    columns:
+      - name: business_id
+        tests:
+          - unique
+          - not_null
+      - name: plan_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['free', 'standard', 'premium']
+
+  - name: stg_counterparties
+    description: Suppliers, clients, and contractors that businesses transact with.
+    columns:
+      - name: counterparty_id
+        tests:
+          - unique
+          - not_null
+      - name: relationship
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['supplier', 'client', 'contractor']
+
+  - name: stg_transactions
+    description: >
+      Immutable payment facts, one per transaction. Status is derived from
+      stg_transaction_events. batch_id is NULL for standalone transactions.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: direction
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['inbound', 'outbound']
+      - name: payment_method
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['ach', 'wire', 'swift', 'local_rail']
+      - name: amount_usd
+        tests:
+          - not_null
+
+  - name: stg_transaction_events
+    description: >
+      Append-only lifecycle event log, one row per status change.
+      Sequence: created -> in_transit -> settled | failed.
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+      - name: transaction_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_transactions')
+                field: transaction_id
+      - name: status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['created', 'in_transit', 'settled', 'failed']
+      - name: seq
+        tests:
+          - not_null

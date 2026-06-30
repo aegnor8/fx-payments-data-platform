@@ -1,0 +1,115 @@
+version: 2
+
+# Mart tests validate model logic. A failure here usually means a SQL bug in the model.
+
+models:
+  - name: fct_transactions
+    description: Transaction-grain fact, one row per transaction with its current status.
+    columns:
+      - name: transaction_id
+        tests:
+          - unique
+          - not_null
+      - name: current_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['created', 'in_transit', 'settled', 'failed']
+      - name: amount_usd
+        tests:
+          - not_null
+
+  - name: fct_partner_billing_monthly
+    description: >
+      Monthly billing per partner: fees generated and commission earned.
+      Grain: one row per (partner, month). commission_earned_usd = total_fees_usd × commission_rate.
+    columns:
+      - name: partner_id
+        tests:
+          - not_null
+      - name: month
+        tests:
+          - not_null
+      - name: commission_earned_usd
+        tests:
+          - not_null
+      - name: commission_rate
+        tests:
+          - not_null
+
+  - name: dim_businesses
+    description: Business dimension, one row per business (entity attributes only).
+    columns:
+      - name: business_id
+        tests:
+          - unique
+          - not_null
+      - name: plan_tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['free', 'standard', 'premium']
+
+  - name: dim_partners
+    description: Partner dimension, one row per partner. commission_rate is a fraction (0.2 = 20%).
+    columns:
+      - name: partner_id
+        tests:
+          - unique
+          - not_null
+      - name: tier
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['silver', 'gold', 'platinum']
+      - name: commission_rate
+        tests:
+          - not_null
+
+  - name: dim_counterparties
+    description: Counterparty dimension, one row per counterparty (entity attributes only).
+    columns:
+      - name: counterparty_id
+        tests:
+          - unique
+          - not_null
+      - name: business_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_businesses')
+                field: business_id
+      - name: relationship
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['supplier', 'client', 'contractor']
+
+  - name: dim_currencies
+    description: Conformed currency dimension, one row per ISO 4217 code (static attributes only).
+    columns:
+      - name: currency_code
+        tests:
+          - unique
+          - not_null
+      - name: usd_per_unit
+        tests:
+          - not_null
+
+  - name: dim_date
+    description: >
+      Calendar date dimension spanning the first transaction date through the last event date.
+      Grain: one row per calendar day.
+    columns:
+      - name: date_key
+        tests:
+          - unique
+          - not_null
+      - name: date_day
+        tests:
+          - unique
+          - not_null
+      - name: is_weekend
+        tests:
+          - not_null
